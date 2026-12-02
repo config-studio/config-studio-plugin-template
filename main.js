@@ -23,9 +23,19 @@ var ConfigStudioCustomPlugin = (() => {
   __export(index_exports, {
     initializePlugin: () => initializePlugin
   });
+
+  // node_modules/@config-studio/plugin-sdk/dist/index.mjs
+  function getCS() {
+    if (typeof window !== "undefined" && window.ConfigStudio) {
+      return window.ConfigStudio;
+    }
+    return globalThis.ConfigStudio;
+  }
+
+  // src/index.ts
   function initializePlugin(context) {
     console.log(`[Plugin] Initializing ${context.name} v${context.version}...`);
-    const cs = typeof ConfigStudio !== "undefined" ? ConfigStudio : typeof window !== "undefined" ? window.ConfigStudio : globalThis.ConfigStudio;
+    const cs = getCS();
     if (!cs) {
       console.warn("[Plugin] ConfigStudio global API not found, running standalone.");
       return;
@@ -33,8 +43,9 @@ var ConfigStudioCustomPlugin = (() => {
     cs.registerToolbarButton?.({
       id: `${context.id}-action`,
       pluginId: context.id,
+      label: context.name,
       title: `${context.name} Action`,
-      icon: "\u26A1",
+      icon: "zap",
       onClick: () => {
         cs.showNotification?.(`${context.name} button clicked!`, "info");
       }

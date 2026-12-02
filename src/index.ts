@@ -1,17 +1,10 @@
+import { getCS } from '@config-studio/plugin-sdk';
 import { PluginContext } from './types';
-
-// Declare ConfigStudio global API
-declare const ConfigStudio: any;
 
 export function initializePlugin(context: PluginContext) {
   console.log(`[Plugin] Initializing ${context.name} v${context.version}...`);
 
-  const cs =
-    typeof ConfigStudio !== 'undefined'
-      ? ConfigStudio
-      : typeof window !== 'undefined'
-      ? (window as any).ConfigStudio
-      : (globalThis as any).ConfigStudio;
+  const cs = getCS();
   if (!cs) {
     console.warn('[Plugin] ConfigStudio global API not found, running standalone.');
     return;
@@ -21,19 +14,20 @@ export function initializePlugin(context: PluginContext) {
   cs.registerToolbarButton?.({
     id: `${context.id}-action`,
     pluginId: context.id,
+    label: context.name,
     title: `${context.name} Action`,
-    icon: '⚡',
+    icon: 'zap',
     onClick: () => {
       cs.showNotification?.(`${context.name} button clicked!`, 'info');
     },
   });
 
   // 2. Hook Editor Events
-  cs.onFileOpen?.((file: any) => {
+  cs.onFileOpen?.((file) => {
     console.log(`[Plugin] File opened: ${file?.name}`);
   });
 
-  cs.onFileSave?.((file: any) => {
+  cs.onFileSave?.((file) => {
     console.log(`[Plugin] File saved: ${file?.name}`);
   });
 
