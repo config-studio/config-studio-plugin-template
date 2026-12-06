@@ -21,6 +21,8 @@ var ConfigStudioCustomPlugin = (() => {
   // src/index.ts
   var index_exports = {};
   __export(index_exports, {
+    buildToolbarButtonId: () => buildToolbarButtonId,
+    formatWelcomeMessage: () => formatWelcomeMessage,
     initializePlugin: () => initializePlugin
   });
 
@@ -32,31 +34,41 @@ var ConfigStudioCustomPlugin = (() => {
     return globalThis.ConfigStudio;
   }
 
-  // src/index.ts
-  function initializePlugin(context) {
-    console.log(`[Plugin] Initializing ${context.name} v${context.version}...`);
-    const cs = getCS();
-    if (!cs) {
-      console.warn("[Plugin] ConfigStudio global API not found, running standalone.");
-      return;
-    }
+  // src/core/pluginCore.ts
+  function buildToolbarButtonId(pluginId) {
+    return `${pluginId}-action`;
+  }
+  function formatWelcomeMessage(context) {
+    return `${context.name} v${context.version} ready!`;
+  }
+
+  // src/ui/pluginUi.ts
+  function mountPluginUI(cs, context) {
     cs.registerToolbarButton?.({
-      id: `${context.id}-action`,
+      id: buildToolbarButtonId(context.id),
       pluginId: context.id,
       label: context.name,
       title: `${context.name} Action`,
       icon: "zap",
       onClick: () => {
-        cs.showNotification?.(`${context.name} button clicked!`, "info");
+        cs.ui?.toast?.(formatWelcomeMessage(context), "info");
       }
     });
+  }
+
+  // src/index.ts
+  function initializePlugin(context) {
+    const cs = getCS();
+    if (!cs) {
+      return;
+    }
+    mountPluginUI(cs, context);
     cs.onFileOpen?.((file) => {
       console.log(`[Plugin] File opened: ${file?.name}`);
     });
     cs.onFileSave?.((file) => {
       console.log(`[Plugin] File saved: ${file?.name}`);
     });
-    console.log(`\u2713 [Plugin] ${context.name} initialized successfully.`);
   }
   if (typeof window !== "undefined") {
     initializePlugin({

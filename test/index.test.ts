@@ -1,34 +1,35 @@
 import { describe, it } from 'node:test';
-import assert from 'node:assert';
-import { initializePlugin } from '../src/index';
+import assert from 'node:assert/strict';
+import { createMockHost } from '@config-studio/plugin-sdk/testing';
+import { buildToolbarButtonId, formatWelcomeMessage, initializePlugin } from '../src/index';
 
 describe('Custom Plugin Test Suite', () => {
-  it('should initialize cleanly without throwing errors', () => {
-    assert.doesNotThrow(() => {
-      initializePlugin({
-        id: 'test-plugin',
-        name: 'Test Plugin',
-        version: '1.0.0',
-      });
-    });
+  it('computes pure core helpers without host runtime', () => {
+    assert.equal(buildToolbarButtonId('demo'), 'demo-action');
+    assert.equal(
+      formatWelcomeMessage({ id: 'demo', name: 'Demo', version: '1.0.0' }),
+      'Demo v1.0.0 ready!'
+    );
   });
 
-  it('should register toolbar button when ConfigStudio API is mocked', () => {
-    let registeredBtn: any = null;
-    (globalThis as any).ConfigStudio = {
-      registerToolbarButton: (btn: any) => {
-        registeredBtn = btn;
-      },
-    };
+  it('registers toolbar button and triggers toast via @config-studio/plugin-sdk/testing', () => {
+    const host = createMockHost();
+    const cleanup = host.install();
+    try {
+      initializePlugin({
+        id: 'mock-plugin',
+        name: 'Mock Plugin',
+        version: '1.0.0',
+      });
 
-    initializePlugin({
-      id: 'mock-plugin',
-      name: 'Mock Plugin',
-      version: '1.0.0',
-    });
+      assert.equal(host.registeredButtons.length, 1);
+      assert.equal(host.registeredButtons[0].id, 'mock-plugin-action');
+      assert.equal(host.registeredButtons[0].pluginId, 'mock-plugin');
 
-    assert.ok(registeredBtn);
-    assert.strictEqual(registeredBtn.id, 'mock-plugin-action');
-    assert.strictEqual(registeredBtn.pluginId, 'mock-plugin');
+      host.registeredButtons[0].onClick();
+      assert.equal(host.calls.some((c) => c.method === 'ui.toast'), true);
+    } finally {
+      cleanup();
+    }
   });
 });
